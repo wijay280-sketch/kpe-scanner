@@ -1,0 +1,527 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KPE Scanner - Loyalty System</title>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    :root {
+      --green: #0F5132;
+      --gold: #D4AF37;
+      --ivory: #F8F8F5;
+      --dark: #1B1B1B;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: var(--ivory);
+      color: var(--dark);
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 25px auto;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .logo {
+      font-size: 35px;
+      font-weight: bold;
+      color: var(--green);
+    }
+
+    .subtitle {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .card {
+      background: white;
+      padding: 22px;
+      border-radius: 16px;
+      box-shadow: 0 4px 18px rgba(0,0,0,.08);
+      margin-bottom: 16px;
+    }
+
+    h2 {
+      color: var(--green);
+      margin-top: 0;
+      font-size: 20px;
+    }
+
+    label {
+      display: block;
+      margin: 14px 0 7px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ccc;
+      border-radius: 9px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 13px;
+      margin-top: 14px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--green);
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button.gold {
+      background: var(--gold);
+      color: #1B1B1B;
+    }
+
+    button.secondary {
+      background: #e9eee9;
+      color: var(--green);
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    #scannerSection { display: none; }
+
+    #reader {
+      width: 100%;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    .message {
+      padding: 12px;
+      margin-top: 14px;
+      border-radius: 9px;
+      background: #f0f0f0;
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+
+    .success {
+      background: #e6f4ea;
+      color: #176534;
+    }
+
+    .error {
+      background: #fdeaea;
+      color: #a32222;
+    }
+
+    .customer {
+      text-align: center;
+      padding: 16px;
+      background: #f4f7f4;
+      border-radius: 12px;
+      margin-top: 14px;
+    }
+
+    .points {
+      font-size: 32px;
+      font-weight: bold;
+      color: var(--green);
+    }
+
+    .small {
+      font-size: 12px;
+      color: #777;
+      text-align: center;
+      margin-top: 18px;
+    }
+
+    #bridgeFrame {
+      display: none;
+      width: 0;
+      height: 0;
+      border: 0;
+    }
+  </style>
+</head>
+
+<body>
+
+  <iframe
+    id="bridgeFrame"
+    title="KPE Apps Script Bridge"
+    src="https://script.google.com/macros/s/AKfycbx2QzY25FBilKD13CMOMRPcLWh3I6zSQLEL6g3cVRxYWhYwDOIY2PpFBglfzrNHvPETpA/exec?page=bridge">
+  </iframe>
+
+  <main class="container">
+
+    <header class="header">
+      <div class="logo">KPE</div>
+      <h2>KPE Loyalty Scanner</h2>
+      <div class="subtitle">Kios Pak Enden — Solusi Segala Transaksi</div>
+    </header>
+
+    <section class="card" id="loginSection">
+      <h2>Login Admin</h2>
+
+      <label for="username">Username</label>
+      <input id="username" type="text" autocomplete="username"
+             placeholder="Masukkan username">
+
+      <label for="password">Password</label>
+      <input id="password" type="password"
+             autocomplete="current-password"
+             placeholder="Masukkan password">
+
+      <button id="loginButton" onclick="login()">MASUK</button>
+
+      <div id="loginMessage" class="message">
+        Silakan login menggunakan akun admin KPE.
+      </div>
+    </section>
+
+    <section class="card" id="scannerSection">
+      <h2>Scanner QR Pelanggan</h2>
+
+      <p id="adminInfo"></p>
+
+      <div id="reader"></div>
+
+      <div id="scanMessage" class="message">
+        Arahkan kamera ke QR pelanggan.
+      </div>
+
+      <div id="customerResult" class="customer" style="display:none">
+        <div id="customerName"></div>
+        <div id="customerId"></div>
+        <p>Poin pelanggan sekarang</p>
+        <div class="points" id="customerPoints">0</div>
+        <div id="ownerPoints"></div>
+      </div>
+
+      <button id="confirmButton" class="gold"
+              style="display:none"
+              onclick="konfirmasiTabungan()">
+        KONFIRMASI TABUNGAN OWNER
+      </button>
+
+      <button class="secondary" onclick="mulaiScanner()">
+        SCAN BERIKUTNYA
+      </button>
+
+      <button class="secondary" onclick="logout()">
+        KELUAR
+      </button>
+    </section>
+
+    <div class="small">
+      KPE Loyalty System &copy; 2026
+    </div>
+
+  </main>
+
+<script>
+'use strict';
+
+const GAS_ORIGIN = 'https://script.google.com';
+const bridge = document.getElementById('bridgeFrame');
+
+let bridgeReady = false;
+let scanner = null;
+let scannerRunning = false;
+let processing = false;
+let lastScan = '';
+let lastScanTime = 0;
+let adminName = '';
+
+function kirimKeBridge(data) {
+  if (!bridge.contentWindow) {
+    tampilkan('loginMessage', 'Koneksi server belum tersedia.', true);
+    return;
+  }
+
+  bridge.contentWindow.postMessage({
+    channel: 'KPE_SCANNER',
+    ...data
+  }, '*');
+}
+
+window.addEventListener('message', function(event) {
+  if (event.source !== bridge.contentWindow) return;
+
+  const msg = event.data || {};
+  if (msg.channel !== 'KPE_SCANNER') return;
+
+  if (msg.action === 'BRIDGE_READY') {
+    bridgeReady = true;
+    return;
+  }
+
+  if (msg.action === 'LOGIN_RESULT') {
+    hasilLogin(msg.result);
+  }
+
+  if (msg.action === 'SCAN_RESULT') {
+    hasilScan(msg.result);
+  }
+
+  if (msg.action === 'TABUNGAN_RESULT') {
+    hasilKonfirmasi(msg.result);
+  }
+
+  if (msg.action === 'LOGOUT_RESULT') {
+    tampilkanLogin();
+  }
+});
+
+function tampilkan(id, pesan, error = false) {
+  const el = document.getElementById(id);
+  el.textContent = pesan;
+  el.className = 'message ' + (error ? 'error' : 'success');
+}
+
+function login() {
+  if (!bridgeReady) {
+    tampilkan('loginMessage',
+      'Menghubungkan ke server KPE. Tunggu beberapa detik.', true);
+    return;
+  }
+
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+
+  if (!username || !password) {
+    tampilkan('loginMessage',
+      'Username dan password wajib diisi.', true);
+    return;
+  }
+
+  document.getElementById('loginButton').disabled = true;
+  tampilkan('loginMessage', 'Sedang memeriksa akun admin...');
+
+  kirimKeBridge({
+    action: 'LOGIN',
+    username,
+    password
+  });
+}
+
+function hasilLogin(result) {
+  document.getElementById('loginButton').disabled = false;
+
+  if (!result || !result.success) {
+    tampilkan('loginMessage',
+      result?.message || 'Login gagal.', true);
+    return;
+  }
+
+  adminName = result.nama || 'Admin';
+
+  document.getElementById('loginSection').style.display = 'none';
+  document.getElementById('scannerSection').style.display = 'block';
+  document.getElementById('adminInfo').textContent =
+    'Login sebagai: ' + adminName;
+
+  mulaiScanner();
+}
+
+function ambilIdQR(teks) {
+  const value = String(teks || '').trim();
+
+  // QR berisi ID langsung, misalnya KPE0001
+  const langsung = value.match(/\bKPE\d+\b/i);
+  if (langsung) return langsung[0].toUpperCase();
+
+  // QR berisi URL dengan parameter id
+  try {
+    const url = new URL(value);
+    const id = url.searchParams.get('id');
+    if (id && /^KPE\d+$/i.test(id.trim())) {
+      return id.trim().toUpperCase();
+    }
+  } catch (e) {}
+
+  return '';
+}
+
+async function mulaiScanner() {
+  if (processing) return;
+
+  document.getElementById('customerResult').style.display = 'none';
+  document.getElementById('confirmButton').style.display = 'none';
+
+  tampilkan('scanMessage', 'Menyiapkan kamera...');
+
+  try {
+    if (!scanner) {
+      scanner = new Html5Qrcode('reader');
+    }
+
+    if (scannerRunning) {
+      await scanner.stop();
+      scannerRunning = false;
+    }
+
+    await scanner.start(
+      { facingMode: 'environment' },
+      {
+        fps: 10,
+        qrbox: { width: 240, height: 240 }
+      },
+      qrBerhasil,
+      () => {}
+    );
+
+    scannerRunning = true;
+    tampilkan('scanMessage', 'Kamera aktif. Arahkan ke QR pelanggan.');
+
+  } catch (error) {
+    tampilkan('scanMessage',
+      'Kamera tidak dapat dibuka. Pastikan izin kamera diberikan dan halaman menggunakan HTTPS.',
+      true);
+  }
+}
+
+async function qrBerhasil(teks) {
+  if (processing) return;
+
+  const sekarang = Date.now();
+  if (teks === lastScan && sekarang - lastScanTime < 3000) return;
+
+  lastScan = teks;
+  lastScanTime = sekarang;
+
+  const id = ambilIdQR(teks);
+
+  if (!id) {
+    tampilkan('scanMessage',
+      'QR tidak dikenali. Pastikan QR berisi ID pelanggan KPE.', true);
+    return;
+  }
+
+  processing = true;
+
+  try {
+    if (scannerRunning) {
+      await scanner.stop();
+      scannerRunning = false;
+    }
+
+    tampilkan('scanMessage', 'Memproses pelanggan ' + id + '...');
+
+    kirimKeBridge({
+      action: 'SCAN',
+      idPelanggan: id
+    });
+
+  } catch (error) {
+    processing = false;
+    tampilkan('scanMessage', 'Gagal memproses scan.', true);
+  }
+}
+
+function hasilScan(result) {
+  processing = false;
+
+  if (!result || !result.success) {
+    tampilkan('scanMessage',
+      result?.message || 'Transaksi gagal.', true);
+    return;
+  }
+
+  tampilkan('scanMessage', result.message || 'Transaksi berhasil.');
+
+  document.getElementById('customerResult').style.display = 'block';
+  document.getElementById('customerName').textContent =
+    result.nama || '';
+  document.getElementById('customerId').textContent =
+    result.idPelanggan || '';
+
+  document.getElementById('customerPoints').textContent =
+    result.poinSekarang ?? 0;
+
+  document.getElementById('ownerPoints').textContent =
+    'Progres tabungan owner: ' +
+    (result.poinPendingOwner ?? 0) +
+    ' / ' + (result.targetTabungan ?? 100) + ' poin';
+
+  if (result.perluKonfirmasiTabungan) {
+    document.getElementById('confirmButton').style.display = 'block';
+  }
+}
+
+function konfirmasiTabungan() {
+  const btn = document.getElementById('confirmButton');
+  btn.disabled = true;
+
+  kirimKeBridge({
+    action: 'KONFIRMASI_TABUNGAN'
+  });
+}
+
+function hasilKonfirmasi(result) {
+  document.getElementById('confirmButton').disabled = false;
+
+  if (!result || !result.success) {
+    tampilkan('scanMessage',
+      result?.message || 'Konfirmasi gagal.', true);
+    return;
+  }
+
+  tampilkan('scanMessage',
+    result.message +
+    '\nJumlah disimpan: Rp ' +
+    Number(result.jumlahDisimpan || 0).toLocaleString('id-ID') +
+    '\nSisa progres: ' + result.sisaPoinPending + ' poin');
+  
+  document.getElementById('confirmButton').style.display = 'none';
+}
+
+async function logout() {
+  if (scanner && scannerRunning) {
+    try {
+      await scanner.stop();
+    } catch (e) {}
+    scannerRunning = false;
+  }
+
+  kirimKeBridge({ action: 'LOGOUT' });
+}
+
+function tampilkanLogin() {
+  document.getElementById('scannerSection').style.display = 'none';
+  document.getElementById('loginSection').style.display = 'block';
+
+  document.getElementById('password').value = '';
+  document.getElementById('loginButton').disabled = false;
+
+  adminName = '';
+  processing = false;
+
+  tampilkan('loginMessage', 'Anda telah keluar dari akun KPE.');
+}
+
+document.getElementById('password').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') login();
+});
+</script>
+
+</body>
+</html>
