@@ -428,6 +428,19 @@ window.addEventListener('message', function(event) {
 
 });
 
+  // Periksa koneksi Bridge secara berkala
+const bridgePingTimer = setInterval(function() {
+
+  if (bridgeReady) {
+    clearInterval(bridgePingTimer);
+    return;
+  }
+
+  kirimKeBridge({
+    action: 'PING'
+  });
+
+}, 1500);
 
 // ======================================
 // 3. PESAN SISTEM
